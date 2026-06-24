@@ -1,0 +1,7 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+// Relative base so the static bundle runs offline from any path / file host.
+export default defineConfig({
+    base: './',
+    plugins: [react()],
+});
