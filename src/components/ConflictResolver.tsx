@@ -45,22 +45,19 @@ export function buildConflict(p: Property): Conflict | null {
   if (flag === 'undervalued') {
     return {
       flag,
-      field: 'Taxable value',
-      question: 'The roll and the valuation sources disagree on this parcel’s value. Which is the record of authority?',
+      field: 'Taxable (DC) value',
+      question: 'The roll and the DC tables disagree on this parcel’s taxable value. Which is the record of authority?',
       claims: [
         {
           source: 'E&T roll',
           asserts: formatRs(p.currentAssessment),
-          detail: 'Assessed value currently on the tax roll',
+          detail: 'DC value currently carried on the tax roll',
           authoritative: false,
         },
         {
-          source: p.lastSaleValue > 0 ? 'Registry / e-stamp' : 'DC tables',
+          source: 'DC tables',
           asserts: formatRs(ref),
-          detail:
-            p.lastSaleValue > 0
-              ? `Recorded sale value, ${p.lastSaleDate ?? 'registered'}`
-              : `DC-table capital value · ${p.dcZone} · ${p.useType}`,
+          detail: `Notified DC value · ${p.dcZone} · ${p.useType} · ${p.plotAreaMarla} marla`,
           authoritative: true,
         },
       ],

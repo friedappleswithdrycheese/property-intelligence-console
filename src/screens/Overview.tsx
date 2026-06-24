@@ -34,7 +34,7 @@ import {
   selfAssessmentReturns,
   officerWorklist,
 } from '../state/selectors';
-import { formatRs, formatPct } from '../data/methods';
+import { formatRs, formatPct, recoverablePerYear } from '../data/methods';
 import { flagColor, flagLabel, palette } from '../design/tokens';
 import { KpiTile } from '../components/KpiTile';
 import { ChartCard, tooltipStyle } from '../components/ChartCard';
@@ -65,7 +65,7 @@ export default function Overview() {
   const redReturns = returns.filter((p) => p.selfAssessment!.band === 'red').length;
   const topUnassessedRecoverable = recon
     .filter((p) => p.flags.includes('unassessed'))
-    .reduce((a, p) => a + (p.capitalValue * 0.005 || 0), 0);
+    .reduce((a, p) => a + recoverablePerYear(p), 0);
 
   const actions = [
     {

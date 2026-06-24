@@ -4,7 +4,7 @@ import { CheckCircle2, UserCheck, FileSearch, ArrowUpRight } from 'lucide-react'
 import { useDataset } from '../state/useDataset';
 import { useStore } from '../state/store';
 import { selfAssessmentReturns } from '../state/selectors';
-import { formatRs, formatRsFull } from '../data/methods';
+import { formatRs, formatRsFull, referenceValue } from '../data/methods';
 import type { Property, RiskBand } from '../data/types';
 import { RiskBadge } from '../components/RiskBadge';
 import { FlagPills } from '../components/FlagPill';
@@ -132,7 +132,7 @@ function ReturnDetail({
   onAction: (msg: string) => void;
 }) {
   const sa = property.selfAssessment!;
-  const expected = Math.max(property.capitalValue, property.currentAssessment * 1.1);
+  const expected = referenceValue(property);
   const useMismatch = sa.declaredUse !== property.useType;
   const catMismatch = sa.declaredCategory !== property.category;
 
@@ -202,7 +202,7 @@ function ReturnDetail({
 
         {/* Comparables / context */}
         <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
-          <Mini label="Capital value (DC)" value={formatRs(property.capitalValue)} />
+          <Mini label="DC value (tax base)" value={formatRs(referenceValue(property))} />
           <Mini label="Recorded sale" value={property.lastSaleValue ? formatRs(property.lastSaleValue) : 'None'} />
           <Mini label="Current assessment" value={property.currentAssessment ? formatRs(property.currentAssessment) : 'Unassessed'} />
         </div>

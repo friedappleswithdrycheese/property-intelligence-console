@@ -63,8 +63,9 @@ export default function MethodModal() {
           <div className="mb-5 rounded-card border border-gold/50 bg-gold/10 px-4 py-3 text-sm text-ink">
             <span className="font-semibold text-goldDk">Applied rate is illustrative.</span> Indicative
             recoverable figures use an applied rate of{' '}
-            <span className="font-mono font-semibold">{(APPLIED_RATE * 100).toFixed(1)}%</span> of the
-            assessment gap. A pilot applies the department&rsquo;s own notified rates on its own data.
+            <span className="font-mono font-semibold">{(APPLIED_RATE * 100).toFixed(1)}%</span> of the DC
+            value (the tax base), per the DC-rate basis effective 1 Jan 2025. A pilot applies the
+            department&rsquo;s own notified rates on its own data.
           </div>
 
           <ul className="space-y-4">
@@ -84,7 +85,7 @@ export default function MethodModal() {
 
           {/* DC rate table */}
           <div className="mt-6">
-            <h3 className="eyebrow mb-2">Illustrative DC-rate table (Rs / covered sq ft)</h3>
+            <h3 className="eyebrow mb-2">Illustrative DC value table (Rs / marla of plot)</h3>
             <table className="w-full overflow-hidden rounded-card border border-line text-sm">
               <thead className="bg-tint text-left text-muted">
                 <tr>

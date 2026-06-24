@@ -71,8 +71,8 @@ export type Property = {
   useType: UseType;
   plotAreaMarla: number;
   coveredSqft: number;
-  capitalValue: number; // Rs (DC tables x area)
-  currentAssessment: number; // Rs (0 if unassessed)
+  capitalValue: number; // Rs market/capital value (context only — covered area x market rate)
+  currentAssessment: number; // Rs DC value carried on the roll (0 if unassessed)
   lastSaleValue: number; // Rs (0 if none)
   lastSaleDate: string | null;
   ownerName: string;

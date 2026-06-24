@@ -103,9 +103,12 @@ export function Property360({ property }: { property: Property }) {
                 {property.plotAreaMarla} marla · {property.coveredSqft.toLocaleString('en-IN')} sq ft
               </Field>
               <Field label="DC zone & basis" source="DC tables">
-                {property.dcZone} · capital-value basis (2025)
+                {property.dcZone} · DC-rate basis (2025)
               </Field>
-              <Field label="Capital value" source="DC tables">
+              <Field label="DC value (tax base)" source="DC tables">
+                {formatRsFull(d.referenceValue)}
+              </Field>
+              <Field label="Market value (context)" source="Registry / e-stamp">
                 {formatRsFull(property.capitalValue)}
               </Field>
               <Field
@@ -143,8 +146,8 @@ export function Property360({ property }: { property: Property }) {
               </Field>
             </div>
             <div className="flex items-center justify-between gap-3 border-t border-line bg-card px-4 py-2.5">
-              <span className="text-[11px] uppercase tracking-wide text-muted">Reference value</span>
-              <span className="font-mono text-sm font-semibold text-ink">{formatRs(d.referenceValue)}</span>
+              <span className="text-[11px] uppercase tracking-wide text-muted">Indicative recoverable / yr</span>
+              <span className="font-mono text-sm font-semibold text-goldDk">{formatRs(d.recoverablePerYear)}</span>
             </div>
           </div>
 

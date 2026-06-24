@@ -27,7 +27,7 @@ export function RecommendedDecision({ property }: { property: Property }) {
       </div>
 
       <div className="grid gap-px bg-white/10 sm:grid-cols-3">
-        <Metric label="Reference value" value={formatRs(d.referenceValue)} />
+        <Metric label="DC value (tax base)" value={formatRs(d.referenceValue)} />
         <Metric label="Current assessment" value={formatRs(property.currentAssessment)} />
         <Metric label="Assessment gap" value={formatRs(d.gap)} accent />
       </div>

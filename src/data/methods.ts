@@ -5,12 +5,23 @@ import type { Property, Derived, DcZone, UseType, PaymentSegment } from './types
 // ---------------------------------------------------------------------------
 
 // Applied rate used for indicative recoverable estimates. ILLUSTRATIVE ONLY.
+// Mirrors Punjab's DC-rate UIPT basis (effective 1 Jan 2025): annual tax is a
+// small percentage of the notified DC value (the tax base), not of market value.
 // A pilot would apply the department's own notified rates on its own data.
-export const APPLIED_RATE = 0.005; // 0.5% of the assessment gap, per year.
+export const APPLIED_RATE = 0.005; // 0.5% of the DC value (tax base), per year.
 
-// DC valuation rate table (Rs per covered sq ft equivalent), by zone x use.
-// Illustrative figures, documented in the Method panel.
+// Notified DC value table — Rs of taxable (DC) value PER MARLA of plot, by zone x use.
+// This is the tax base: DC value = dcRate[zone][use] × plotAreaMarla. Annual UIPT
+// is then APPLIED_RATE of that base. Illustrative figures, documented in the Method panel.
 export const dcRate: Record<DcZone, Record<UseType, number>> = {
+  'Zone A': { residential: 1_000_000, commercial: 3_200_000 },
+  'Zone B': { residential: 550_000, commercial: 1_500_000 },
+  'Zone C': { residential: 260_000, commercial: 750_000 },
+};
+
+// Market valuation rate (Rs per covered sq ft), by zone x use — used only to derive
+// a realistic market/capital value for context. NOT the tax base.
+export const marketSqftRate: Record<DcZone, Record<UseType, number>> = {
   'Zone A': { residential: 21000, commercial: 38000 },
   'Zone B': { residential: 12500, commercial: 23000 },
   'Zone C': { residential: 7200, commercial: 13500 },
@@ -25,8 +36,9 @@ export const ESTIMATED_TOTAL_PARCELS = 3010;
 // ---------------------------------------------------------------------------
 
 export function referenceValue(p: Property): number {
-  // Use recorded sale where present, else DC-implied capital value.
-  return p.lastSaleValue > 0 ? Math.max(p.lastSaleValue, p.capitalValue) : p.capitalValue;
+  // The taxable (DC) value: notified DC rate per marla × plot area. This is the
+  // base the department would actually assess against — a fraction of market value.
+  return dcRate[p.dcZone][p.useType] * p.plotAreaMarla;
 }
 
 export function assessmentGap(p: Property): number {
@@ -100,24 +112,24 @@ export type MethodEntry = {
 export const methodCatalog: MethodEntry[] = [
   {
     key: 'reference',
-    title: 'Reference value',
-    formula: 'referenceValue = lastSaleValue > 0 ? max(lastSaleValue, capitalValue) : capitalValue',
+    title: 'DC value (tax base)',
+    formula: 'referenceValue = dcRate[zone][use] × plotAreaMarla',
     plain:
-      'The most credible value of the property: its recorded sale where one exists, otherwise the DC-table capital value (covered area × DC rate for its zone and use).',
+      'The taxable value the department assesses against: the notified DC rate per marla for the parcel\'s zone and use, times its plot area in marlas. This is the DC-rate basis effective 1 Jan 2025 — a fraction of market value, not the market price itself.',
   },
   {
     key: 'gap',
     title: 'Assessment gap',
     formula: 'gap = max(0, referenceValue − currentAssessment)',
     plain:
-      'How far the current assessment sits below the reference value. For unassessed parcels currentAssessment = 0, so the whole reference value is the gap.',
+      'How far the assessment currently on the roll sits below the correct DC value. For unassessed parcels currentAssessment = 0, so the whole DC value is the gap.',
   },
   {
     key: 'recoverable',
     title: 'Indicative recoverable / year',
     formula: 'recoverablePerYear = round(gap × APPLIED_RATE)',
     plain:
-      'An indicative annual figure. APPLIED_RATE here is 0.5% and is ILLUSTRATIVE — a pilot applies the department\'s own notified rates on its own data.',
+      'An indicative annual figure: the assessment gap times the tax rate on DC value. APPLIED_RATE here is 0.5% and is ILLUSTRATIVE — a pilot applies the department\'s own notified rates on its own data.',
   },
   {
     key: 'coverage',

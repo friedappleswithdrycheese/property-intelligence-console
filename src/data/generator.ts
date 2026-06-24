@@ -10,7 +10,7 @@ import type {
   SelfAssessment,
   RiskBand,
 } from './types';
-import { dcRate } from './methods';
+import { dcRate, marketSqftRate } from './methods';
 
 // ---------------------------------------------------------------------------
 // Deterministic RNG (mulberry32) + string seed hash (xmur3).
@@ -250,7 +250,10 @@ function makeProperty(seed: string, index: number): Property {
   const coveredSqft = Math.round(rng.int(sqftRange[0], sqftRange[1]) / 50) * 50;
   const plotAreaMarla = Math.max(3, Math.round(coveredSqft / 360));
 
-  const capitalValue = coveredSqft * dcRate[zone][useType];
+  // Market/capital value (context only) — covered area at the market sq-ft rate.
+  const capitalValue = coveredSqft * marketSqftRate[zone][useType];
+  // DC value: the tax base the department assesses against (per-marla DC rate).
+  const correctDc = dcRate[zone][useType] * plotAreaMarla;
 
   // ---- Flag assignment to hit target distributions ----
   const flags: Flag[] = [];
@@ -273,22 +276,21 @@ function makeProperty(seed: string, index: number): Property {
     lastSaleDate = `20${pad(rng.int(20, 24), 2)}-${pad(rng.int(1, 12), 2)}`;
   }
 
-  const reference = lastSaleValue > 0 ? Math.max(lastSaleValue, capitalValue) : capitalValue;
-
-  // ---- Current assessment by flag profile ----
+  // ---- Current assessment (DC basis) by flag profile ----
+  // currentAssessment is a DC value carried on the roll; the gap to correctDc drives recoverable.
   let currentAssessment: number;
   if (flags.includes('unassessed')) {
     currentAssessment = 0;
     onRoll = false;
   } else if (flags.includes('commercial-use')) {
-    // Assessed on residential rate despite commercial use.
-    currentAssessment = Math.round(coveredSqft * dcRate[zone].residential * rng.float(0.6, 0.85));
+    // Assessed on the residential DC rate despite commercial use.
+    currentAssessment = Math.round((dcRate[zone].residential * plotAreaMarla * rng.float(0.6, 0.85)) / 1000) * 1000;
   } else if (flags.includes('undervalued')) {
-    currentAssessment = Math.round((reference * rng.float(0.3, 0.55)) / 100000) * 100000;
+    currentAssessment = Math.round((correctDc * rng.float(0.3, 0.55)) / 1000) * 1000;
   } else if (flags.includes('stale-owner')) {
-    currentAssessment = Math.round((capitalValue * rng.float(0.75, 0.92)) / 100000) * 100000;
+    currentAssessment = Math.round((correctDc * rng.float(0.75, 0.92)) / 1000) * 1000;
   } else {
-    currentAssessment = Math.round((capitalValue * rng.float(0.85, 0.97)) / 100000) * 100000;
+    currentAssessment = Math.round((correctDc * rng.float(0.85, 0.97)) / 1000) * 1000;
   }
 
   // ---- Owner ----
@@ -307,7 +309,7 @@ function makeProperty(seed: string, index: number): Property {
   if (!onRoll) {
     paymentStatus = 'No demand raised';
   } else {
-    demandRaised = Math.max(5000, Math.round((currentAssessment * 0.005) / 100) * 100);
+    demandRaised = Math.max(3000, Math.round((currentAssessment * 0.005) / 100) * 100);
     const r = rng.next();
     if (r < 0.42) {
       paymentStatus = 'Paid';
@@ -491,70 +493,70 @@ const HERO_SPECS: HeroSpec[] = [
   {
     idx: 1, address: 'Plot 12-B, Block C, Gulberg III', locality: 'Gulberg III', category: 'A',
     zone: 'Zone A', useType: 'residential', coveredSqft: 5200, capitalValue: 92_000_000,
-    currentAssessment: 41_000_000, lastSaleValue: 88_500_000, lastSaleDate: '2023-08',
+    currentAssessment: 5_600_000, lastSaleValue: 88_500_000, lastSaleDate: '2023-08',
     flags: ['undervalued', 'stale-owner'], owner: 'Tariq Cheema', ownerStatus: 'Mismatch — 2 records',
     onRoll: true, paymentStatus: 'Arrears', arrearsCycles: 3,
   },
   {
     idx: 2, address: 'Plot 8, Block L, DHA Phase VI', locality: 'DHA Phase VI', category: 'A',
     zone: 'Zone A', useType: 'residential', coveredSqft: 6400, capitalValue: 120_000_000,
-    currentAssessment: 0, lastSaleValue: 118_000_000, lastSaleDate: '2022-11',
+    currentAssessment: 0, lastSaleValue: 118_000_000, lastSaleDate: '2022-11', // 18 marla → DC 18,000,000
     flags: ['unassessed'], owner: 'Saad Qureshi', ownerStatus: 'Verified · 1 record',
     onRoll: false, paymentStatus: 'No demand raised', arrearsCycles: 0,
   },
   {
     idx: 3, address: 'Shop 4, Block F, Model Town', locality: 'Model Town', category: 'A',
     zone: 'Zone A', useType: 'commercial', coveredSqft: 1800, capitalValue: 68_400_000,
-    currentAssessment: 9_000_000, lastSaleValue: 46_500_000, lastSaleDate: '2024-02',
+    currentAssessment: 3_500_000, lastSaleValue: 46_500_000, lastSaleDate: '2024-02',
     flags: ['undervalued', 'commercial-use'], owner: 'Imran Sheikh', ownerStatus: 'Verified · 1 record',
     onRoll: true, paymentStatus: 'Partial', arrearsCycles: 1, selfAssessmentBand: 'red',
   },
   {
     idx: 4, address: 'Office 2, Block B1, Township', locality: 'Township', category: 'C',
     zone: 'Zone C', useType: 'commercial', coveredSqft: 3200, capitalValue: 43_200_000,
-    currentAssessment: 0, lastSaleValue: 60_000_000, lastSaleDate: '2023-05',
+    currentAssessment: 0, lastSaleValue: 60_000_000, lastSaleDate: '2023-05', // 9 marla comm → DC 6,750,000
     flags: ['unassessed', 'commercial-use'], owner: 'Nadeem Bhatti', ownerStatus: 'Verified · 1 record',
     onRoll: false, paymentStatus: 'No demand raised', arrearsCycles: 0,
   },
   {
     idx: 5, address: 'Plot 41, Block G2, Johar Town', locality: 'Johar Town', category: 'B',
     zone: 'Zone B', useType: 'residential', coveredSqft: 2800, capitalValue: 35_000_000,
-    currentAssessment: 16_500_000, lastSaleValue: 33_000_000, lastSaleDate: '2023-03',
+    currentAssessment: 2_000_000, lastSaleValue: 33_000_000, lastSaleDate: '2023-03',
     flags: ['stale-owner', 'undervalued'], owner: 'Hassan Awan', ownerStatus: 'Mismatch — stale record',
     onRoll: true, paymentStatus: 'Arrears', arrearsCycles: 2,
   },
   {
     idx: 6, address: 'Plot 19, Tipu Block, Garden Town', locality: 'Garden Town', category: 'B',
     zone: 'Zone B', useType: 'residential', coveredSqft: 2400, capitalValue: 30_000_000,
-    currentAssessment: 28_800_000, lastSaleValue: 0, lastSaleDate: null,
+    currentAssessment: 3_650_000, lastSaleValue: 0, lastSaleDate: null,
     flags: ['consistent'], owner: 'Maryam Malik', ownerStatus: 'Verified · 1 record',
     onRoll: true, paymentStatus: 'Paid', arrearsCycles: 0,
   },
   {
     idx: 7, address: 'Plot 5-A, Block K, Gulberg III', locality: 'Gulberg III', category: 'A',
     zone: 'Zone A', useType: 'commercial', coveredSqft: 2600, capitalValue: 98_800_000,
-    currentAssessment: 22_000_000, lastSaleValue: 0, lastSaleDate: null,
+    currentAssessment: 4_900_000, lastSaleValue: 0, lastSaleDate: null,
     flags: ['undervalued', 'commercial-use'], owner: 'Bilal Butt', ownerStatus: 'Verified · 1 record',
     onRoll: true, paymentStatus: 'Partial', arrearsCycles: 1, selfAssessmentBand: 'red',
   },
   {
     idx: 8, address: 'Plot 77, Block A, DHA Phase V', locality: 'DHA Phase V', category: 'A',
     zone: 'Zone A', useType: 'residential', coveredSqft: 5800, capitalValue: 109_200_000,
-    currentAssessment: 0, lastSaleValue: 0, lastSaleDate: null,
+    currentAssessment: 0, lastSaleValue: 0, lastSaleDate: null, // 16 marla → DC 16,000,000
     flags: ['unassessed'], owner: 'Ayesha Khan', ownerStatus: 'Verified · 1 record',
     onRoll: false, paymentStatus: 'No demand raised', arrearsCycles: 0,
   },
   {
     idx: 9, address: 'Plot 33, Block C, Faisal Town', locality: 'Faisal Town', category: 'B',
     zone: 'Zone B', useType: 'residential', coveredSqft: 3100, capitalValue: 38_750_000,
-    currentAssessment: 19_300_000, lastSaleValue: 37_000_000, lastSaleDate: '2024-06',
+    currentAssessment: 2_500_000, lastSaleValue: 37_000_000, lastSaleDate: '2024-06',
     flags: ['undervalued'], owner: 'Usman Dar', ownerStatus: 'Verified · 1 record',
     onRoll: true, paymentStatus: 'Arrears', arrearsCycles: 2, selfAssessmentBand: 'amber',
   },
   {
     idx: 10, address: 'Plot 14, Karim Block, Iqbal Town', locality: 'Iqbal Town', category: 'C',
     zone: 'Zone C', useType: 'residential', coveredSqft: 1600, capitalValue: 11_520_000,
-    currentAssessment: 10_900_000, lastSaleValue: 0, lastSaleDate: null,
+    currentAssessment: 1_000_000, lastSaleValue: 0, lastSaleDate: null,
     flags: ['consistent'], owner: 'Rabia Sandhu', ownerStatus: 'Verified · 1 record',
     onRoll: true, paymentStatus: 'Paid', arrearsCycles: 0,
   },
@@ -566,7 +568,7 @@ function makeHero(_seed: string, spec: HeroSpec): Property {
   let demandRaised = 0;
   let paid = 0;
   if (spec.onRoll) {
-    demandRaised = Math.max(5000, Math.round((spec.currentAssessment * 0.005) / 100) * 100);
+    demandRaised = Math.max(3000, Math.round((spec.currentAssessment * 0.005) / 100) * 100);
     if (spec.paymentStatus === 'Paid') paid = demandRaised;
     else if (spec.paymentStatus === 'Partial') paid = Math.round(demandRaised * 0.4);
   }
